@@ -1,21 +1,38 @@
 name: test
-on: push
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        go:
-          - "^1.18.0"
-          - "^1.17.0"
-          - "^1.16.0"
-    name: Go ${{ matrix.go }}
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-go@v2
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
         with:
-          go-version: ${{ matrix.go }}
-      - run: go test -race -coverprofile=coverage.out -covermode=atomic
-      - uses: codecov/codecov-action@v1
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
         with:
-          file: ./coverage.out
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run tests
+        run: go test -race -coverprofile=coverage.out -covermode=atomic ./...
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          files: ./coverage.out
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
